@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Scanning — Job Agent{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Scanning Career Pages</h1>
+    <p class="text-gray-500 mt-1">Finding and scoring matching roles. This may take a few minutes.</p>
+  </div>
+
+  <!-- Overall progress -->
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-4">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-semibold text-gray-700" id="status-text">Initialising...</span>
+      <span id="matched-badge" class="hidden bg-green-100 text-green-700 text-xs font-semibold px-2.5 py-1 rounded-full">
+        <span id="matched-count">0</span> matches found
+      </span>
+    </div>
+    <div class="w-full bg-gray-100 rounded-full h-2.5">
+      <div id="progress-bar" class="bg-brand h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Per-org status list -->
+  <div id="org-statuses" class="space-y-3">
+    {% for org in orgs %}
+    <div id="org-{{ loop.index0 }}" class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-4">
+      <div id="org-{{ loop.index0 }}-icon" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium text-gray-800">{{ org }}</p>
+        <p id="org-{{ loop.index0 }}-status" class="text-xs text-gray-400 mt-0.5">Waiting...</p>
+      </div>
+      <div id="org-{{ loop.index0 }}-count" class="text-xs text-gray-400"></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Log stream -->
+  <div id="log" class="mt-4 bg-gray-900 rounded-xl p-4 text-xs text-green-400 font-mono h-32 overflow-y-auto space-y-1 hidden"></div>
+
+  <!-- Redirect on complete -->
+  <div id="complete-btn" class="mt-6 hidden text-center">
+    <a id="results-link" href="#"
+      class="inline-flex items-center gap-2 bg-brand text-white font-semibold px-8 py-3 rounded-xl shadow-md hover:bg-brand-dark transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+      </svg>
+      View Matched Jobs
+    </a>
+  </div>
+</div>
+
+<script>
+const taskId = "{{ task_id }}";
+const orgNames = {{ orgs | tojson }};
+const orgIndexMap = {};
+orgNames.forEach((name, i) => { orgIndexMap[name] = i; });
+
+const ws = new WebSocket(`ws://${location.host}/scan/${taskId}/ws`);
+let totalOrgs = orgNames.length;
+let completedOrgs = 0;
+let totalMatched = 0;
+
+function log(msg) {
+  const el = document.getElementById('log');
+  el.classList.remove('hidden');
+  const line = document.createElement('div');
+  line.textContent = '> ' + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setOrgStatus(name, status, count) {
+  const i = orgIndexMap[name];
+  if (i === undefined) return;
+  document.getElementById(`org-${i}-status`).textContent = status;
+  if (count !== undefined) {
+    document.getElementById(`org-${i}-count`).textContent = count;
+  }
+}
+
+function setOrgIcon(name, state) {
+  const i = orgIndexMap[name];
+  if (i === undefined) return;
+  const icon = document.getElementById(`org-${i}-icon`);
+  if (state === 'running') {
+    icon.innerHTML = `<svg class="w-4 h-4 text-brand animate-spin" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    </svg>`;
+    icon.className = 'w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center shrink-0';
+  } else if (state === 'done') {
+    icon.innerHTML = `<svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+    </svg>`;
+    icon.className = 'w-8 h-8 rounded-full bg-green-50 flex items-center justify-center shrink-0';
+  }
+}
+
+ws.onmessage = function(event) {
+  const data = JSON.parse(event.data);
+
+  if (data.type === 'org_start') {
+    setOrgIcon(data.org, 'running');
+    setOrgStatus(data.org, 'Scanning career page...');
+    log(`Scanning ${data.org}...`);
+
+  } else if (data.type === 'jobs_found') {
+    setOrgStatus(data.org, `${data.count} jobs found — scoring...`, `${data.count} jobs`);
+    log(`${data.org}: ${data.count} jobs found`);
+
+  } else if (data.type === 'scoring') {
+    setOrgStatus(data.org, `Scoring ${data.current}/${data.total}...`);
+
+  } else if (data.type === 'org_done') {
+    setOrgIcon(data.org, 'done');
+    setOrgStatus(data.org, `Done — ${data.matched} matched`, `✓ ${data.matched} matched`);
+    completedOrgs++;
+    totalMatched += data.matched;
+    const pct = Math.round((completedOrgs / totalOrgs) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('status-text').textContent = `Scanned ${completedOrgs}/${totalOrgs} organisations`;
+    document.getElementById('matched-count').textContent = totalMatched;
+    document.getElementById('matched-badge').classList.remove('hidden');
+
+  } else if (data.type === 'scan_complete') {
+    document.getElementById('progress-bar').style.width = '100%';
+    document.getElementById('status-text').textContent = `Scan complete — ${data.total_matched} matching jobs found`;
+    const link = document.getElementById('results-link');
+    link.href = `/jobs/${taskId}`;
+    document.getElementById('complete-btn').classList.remove('hidden');
+    log(`Scan complete. ${data.total_matched} matches.`);
+    // Auto-redirect after 2s
+    setTimeout(() => { window.location.href = `/jobs/${taskId}`; }, 2000);
+
+  } else if (data.type === 'error') {
+    log(`ERROR: ${data.msg}`);
+  }
+};
+
+ws.onerror = function() { log('WebSocket error — check server logs'); };
+</script>
+{% endblock %}

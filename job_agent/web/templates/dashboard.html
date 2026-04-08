@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Job Agent{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Applications Dashboard</h1>
+    <p class="text-gray-500 mt-1">Track all your job applications in one place.</p>
+  </div>
+  <a href="/"
+    class="bg-brand hover:bg-brand-dark text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm hover:shadow-md transition-all flex items-center gap-2">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+    </svg>
+    New Search
+  </a>
+</div>
+
+<!-- Stats cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 text-center">
+    <p class="text-3xl font-bold text-gray-900">{{ stats.total }}</p>
+    <p class="text-sm text-gray-500 mt-1">Total Applications</p>
+  </div>
+  <div class="bg-white rounded-2xl border border-green-100 shadow-sm p-5 text-center">
+    <p class="text-3xl font-bold text-green-600">{{ stats.applied }}</p>
+    <p class="text-sm text-gray-500 mt-1">Applied</p>
+  </div>
+  <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-5 text-center">
+    <p class="text-3xl font-bold text-indigo-600">{{ stats.interviewing }}</p>
+    <p class="text-sm text-gray-500 mt-1">Interviewing</p>
+  </div>
+  <div class="bg-white rounded-2xl border border-red-100 shadow-sm p-5 text-center">
+    <p class="text-3xl font-bold text-red-500">{{ stats.rejected }}</p>
+    <p class="text-sm text-gray-500 mt-1">Rejected</p>
+  </div>
+</div>
+
+{% if not applications %}
+<div class="bg-white rounded-2xl border border-gray-200 p-12 text-center">
+  <svg class="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+  </svg>
+  <p class="text-gray-500 font-medium">No applications yet.</p>
+  <p class="text-gray-400 text-sm mt-1">Start a new job search to see applications here.</p>
+  <a href="/" class="mt-4 inline-block text-brand font-medium hover:underline text-sm">Start searching →</a>
+</div>
+{% else %}
+
+<!-- Applications table -->
+<div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 border-b border-gray-200">
+        <tr>
+          <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Organisation</th>
+          <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
+          <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Score</th>
+          <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+          <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+          <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Links</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for app in applications %}
+        <tr class="hover:bg-gray-50 transition-colors">
+          <td class="px-4 py-3 font-medium text-gray-800">{{ app.org_name }}</td>
+          <td class="px-4 py-3 text-gray-700 max-w-xs truncate">{{ app.job_title }}</td>
+          <td class="px-4 py-3 text-center">
+            <span class="inline-block w-10 h-10 rounded-xl text-sm font-bold flex items-center justify-center
+              {% if app.match_score >= 80 %}bg-green-100 text-green-700
+              {% elif app.match_score >= 60 %}bg-amber-100 text-amber-700
+              {% else %}bg-gray-100 text-gray-500{% endif %}">
+              {{ app.match_score }}
+            </span>
+          </td>
+          <td class="px-4 py-3">
+            <select name="status"
+              hx-post="/dashboard/{{ app.id }}/status"
+              hx-trigger="change"
+              hx-swap="outerHTML"
+              class="text-xs border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-brand/30 outline-none bg-white
+                {% if app.status == 'applied' %}text-green-700 border-green-300
+                {% elif app.status == 'interviewing' %}text-indigo-700 border-indigo-300
+                {% elif app.status == 'rejected' %}text-red-600 border-red-300
+                {% else %}text-gray-600{% endif %}">
+              {% for s in status_options %}
+              <option value="{{ s }}" {% if app.status == s %}selected{% endif %}>{{ s | title }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td class="px-4 py-3 text-gray-400 text-xs">
+            {% if app.applied_at %}
+              {{ app.applied_at.strftime('%b %d, %Y') }}
+            {% else %}
+              {{ app.created_at.strftime('%b %d, %Y') }}
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-center">
+            <div class="flex items-center justify-center gap-2">
+              <a href="{{ app.job_url }}" target="_blank"
+                class="text-gray-400 hover:text-brand transition-colors" title="View job posting">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+              </a>
+              {% if app.tailored_resume_path %}
+              <a href="/output/tailored/{{ app.tailored_resume_path | basename }}" target="_blank"
+                class="text-gray-400 hover:text-brand transition-colors" title="Download tailored resume">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+              </a>
+              {% endif %}
+              {% if app.status == 'review' %}
+              <a href="/apply/{{ app.id }}/review"
+                class="text-indigo-400 hover:text-brand transition-colors" title="Review application">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

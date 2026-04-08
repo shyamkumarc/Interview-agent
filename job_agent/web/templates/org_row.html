@@ -1,0 +1,84 @@
+<!-- Single org row (rendered by HTMX add button + initial page load) -->
+<div class="org-row border border-gray-200 rounded-xl p-4 bg-gray-50 space-y-3" data-index="{{ index }}">
+  <div class="flex items-start gap-2">
+    <div class="flex-1 grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs text-gray-500 font-medium">Organisation Name</label>
+        <input type="text" name="org_name[]" value="{{ org.name|default('') }}" placeholder="e.g. Stripe"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none" required>
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 font-medium">ATS System</label>
+        <select name="ats_hint[]"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none bg-white">
+          <option value="auto" {% if org.ats_hint == 'auto' or not org.ats_hint %}selected{% endif %}>Auto-detect</option>
+          <option value="greenhouse" {% if org.ats_hint == 'greenhouse' %}selected{% endif %}>Greenhouse</option>
+          <option value="lever" {% if org.ats_hint == 'lever' %}selected{% endif %}>Lever</option>
+          <option value="workday" {% if org.ats_hint == 'workday' %}selected{% endif %}>Workday</option>
+          <option value="generic" {% if org.ats_hint == 'generic' %}selected{% endif %}>Generic</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" onclick="removeOrg(this)"
+      class="mt-5 text-gray-400 hover:text-red-500 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+
+  <div>
+    <label class="text-xs text-gray-500 font-medium">Career Page URL</label>
+    <input type="url" name="career_url[]" value="{{ org.career_url|default('') }}"
+      placeholder="https://boards.greenhouse.io/yourcompany"
+      class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none" required>
+  </div>
+
+  <!-- Credentials (collapsible) -->
+  <details class="group">
+    <summary class="text-xs text-gray-500 font-medium cursor-pointer flex items-center gap-1 hover:text-brand">
+      <svg class="w-3 h-3 transition-transform group-open:rotate-90" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+      </svg>
+      Login credentials (optional — for form submission)
+    </summary>
+    <div class="mt-2 grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs text-gray-500">Email / Username</label>
+        <input type="text" name="username[]" value="{{ org.username|default('') }}" autocomplete="off"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none">
+      </div>
+      <div>
+        <label class="text-xs text-gray-500">Password</label>
+        <input type="password" name="password[]" value="{{ org.password|default('') }}" autocomplete="new-password"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none">
+      </div>
+    </div>
+  </details>
+
+  <!-- Filters (collapsible) -->
+  <details class="group">
+    <summary class="text-xs text-gray-500 font-medium cursor-pointer flex items-center gap-1 hover:text-brand">
+      <svg class="w-3 h-3 transition-transform group-open:rotate-90" fill="currentColor" viewBox="0 0 20 20">
+        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+      </svg>
+      Keyword filters (optional)
+    </summary>
+    <div class="mt-2 space-y-2">
+      <div>
+        <label class="text-xs text-gray-500">Include keywords (comma-separated)</label>
+        <input type="text" name="filter_keywords[]"
+          value="{{ org.filters.keywords|join(', ')|default('') }}"
+          placeholder="python, backend, remote"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none">
+      </div>
+      <div>
+        <label class="text-xs text-gray-500">Exclude keywords (comma-separated)</label>
+        <input type="text" name="filter_exclude[]"
+          value="{{ org.filters.exclude_keywords|join(', ')|default('') }}"
+          placeholder="manager, director"
+          class="w-full mt-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none">
+      </div>
+    </div>
+  </details>
+</div>

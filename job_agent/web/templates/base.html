@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Job Application Agent{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#4F46E5', light: '#818CF8', dark: '#3730A3' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-900">
+
+  <!-- Nav -->
+  <nav class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm">
+    <a href="/" class="flex items-center gap-2 text-brand font-bold text-lg tracking-tight">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+      </svg>
+      Job Agent
+    </a>
+    <div class="flex items-center gap-6 text-sm font-medium text-gray-600">
+      <a href="/" class="hover:text-brand transition-colors {% if active == 'setup' %}text-brand{% endif %}">Setup</a>
+      <a href="/dashboard" class="hover:text-brand transition-colors {% if active == 'dashboard' %}text-brand{% endif %}">Dashboard</a>
+    </div>
+  </nav>
+
+  <!-- Step indicator (shown on workflow pages) -->
+  {% if steps %}
+  <div class="bg-white border-b border-gray-100 px-6 py-2">
+    <ol class="flex items-center gap-1 text-xs text-gray-500 max-w-4xl mx-auto">
+      {% for step in steps %}
+      <li class="flex items-center gap-1 {% if step.active %}text-brand font-semibold{% elif step.done %}text-green-600{% endif %}">
+        {% if step.done %}
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        {% elif step.active %}
+          <span class="w-4 h-4 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs">{{ loop.index }}</span>
+        {% else %}
+          <span class="w-4 h-4 rounded-full border border-gray-300 flex items-center justify-center text-xs">{{ loop.index }}</span>
+        {% endif %}
+        {{ step.label }}
+        {% if not loop.last %}<span class="mx-1 text-gray-300">›</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% endif %}
+
+  <!-- Main content -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    {% if flash_message %}
+    <div class="mb-4 px-4 py-3 rounded-lg text-sm
+      {% if flash_category == 'error' %}bg-red-50 text-red-700 border border-red-200
+      {% else %}bg-green-50 text-green-700 border border-green-200{% endif %}">
+      {{ flash_message }}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+</html>

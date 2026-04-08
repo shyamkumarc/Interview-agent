@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Submitting Application — Job Agent{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto">
+  <div class="mb-6 text-center">
+    <h1 class="text-2xl font-bold text-gray-900">Submitting Application</h1>
+    <p class="text-gray-500 mt-1">{{ job_title }} at {{ org_name }}</p>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
+    <!-- Status icon -->
+    <div class="flex justify-center mb-6">
+      <div id="status-icon" class="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center">
+        <svg id="spinner" class="w-8 h-8 text-brand animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <svg id="icon-success" class="w-8 h-8 text-green-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <svg id="icon-error" class="w-8 h-8 text-red-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Step log -->
+    <div id="steps" class="space-y-2 mb-6 min-h-24">
+      <p class="text-sm text-gray-400 text-center" id="waiting-msg">Connecting to browser...</p>
+    </div>
+
+    <!-- Final message -->
+    <div id="final-msg" class="hidden text-center">
+      <p id="success-text" class="text-green-700 font-semibold text-lg hidden">🎉 Application submitted!</p>
+      <p id="error-text" class="text-red-600 font-semibold hidden"></p>
+      <div class="mt-4 flex gap-3 justify-center">
+        <a id="next-link" href="{{ next_url }}"
+          class="bg-brand text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-brand-dark transition-colors text-sm">
+          {% if is_last %}View Dashboard{% else %}Next Application →{% endif %}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ws = new WebSocket(`ws://${location.host}/apply/{{ app_id }}/submit/ws`);
+const stepsEl = document.getElementById('steps');
+
+function addStep(msg) {
+  document.getElementById('waiting-msg')?.remove();
+  const div = document.createElement('div');
+  div.className = 'flex items-center gap-2 text-sm text-gray-600';
+  div.innerHTML = `<svg class="w-4 h-4 text-green-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+  </svg><span>${msg}</span>`;
+  stepsEl.appendChild(div);
+}
+
+ws.onmessage = function(event) {
+  const data = JSON.parse(event.data);
+
+  if (data.type === 'step') {
+    addStep(data.msg);
+
+  } else if (data.type === 'success') {
+    document.getElementById('spinner').classList.add('hidden');
+    document.getElementById('icon-success').classList.remove('hidden');
+    document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-green-50 flex items-center justify-center';
+    document.getElementById('success-text').classList.remove('hidden');
+    document.getElementById('final-msg').classList.remove('hidden');
+    // Auto-redirect after 3s
+    setTimeout(() => { window.location.href = document.getElementById('next-link').href; }, 3000);
+
+  } else if (data.type === 'error') {
+    document.getElementById('spinner').classList.add('hidden');
+    document.getElementById('icon-error').classList.remove('hidden');
+    document.getElementById('status-icon').className = 'w-16 h-16 rounded-full bg-red-50 flex items-center justify-center';
+    document.getElementById('error-text').textContent = '⚠ ' + data.msg;
+    document.getElementById('error-text').classList.remove('hidden');
+    document.getElementById('final-msg').classList.remove('hidden');
+  }
+};
+</script>
+{% endblock %}
